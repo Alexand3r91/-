@@ -1,106 +1,632 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Библиотека матриц</title>
-<meta name="claude:search" content="База матриц Р1/Р2/Р3 и С1/С2/С3 с результатами 1П и итогом. Можно добавлять новые записи, проверять совпадения и смотреть точность паттернов после калибровки.">
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Анализатор матриц и ROI</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>:root{color-scheme:light dark;--b:#f6f7f9;--c:#fff;--t:#17202a;--m:#66707c;--l:#dde1e6;--a:#2563eb}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--b:#11151a;--c:#1a2027;--t:#e8ecf1;--m:#97a1ad;--l:#2e3742;--a:#6ea0ff}}
-:root[data-theme=dark]{--b:#11151a;--c:#1a2027;--t:#e8ecf1;--m:#97a1ad;--l:#2e3742;--a:#6ea0ff}
-body{margin:0;background:var(--b);color:var(--t);font:14px system-ui;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
-section{background:var(--c);border:1px solid var(--l);border-radius:10px;padding:12px;margin:12px 0}
-input,select,button,textarea{font:inherit;color:var(--t);background:var(--b);border:1px solid var(--l);border-radius:6px;padding:7px;margin:3px 0;max-width:100%}
-button{background:var(--a);color:#fff}input{width:6em}textarea{width:100%;box-sizing:border-box}
-.w{overflow:auto;max-height:60vh}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--l);padding:5px;text-align:left;white-space:nowrap}small{color:var(--m)}body{font-family:-apple-system,system-ui,sans-serif}
-input,select,button,textarea{padding:8px;-webkit-appearance:none}
-#bu{-webkit-appearance:checkbox}
-button{font-weight:500;cursor:pointer}
-.w{-webkit-overflow-scrolling:touch;border:1px solid var(--l);border-radius:6px;margin-top:8px}
-table{min-width:600px;font-size:13px}th{background:var(--b);position:sticky;top:0;z-index:1}
-input,select,textarea{font-size:16px}section{overflow-wrap:anywhere}
-</style></head><body>
-<h2>Библиотека матриц <small>версия 3</small></h2>
-<div id="err" style="color:#d93025;font-weight:bold;margin:6px 0"></div>
-<section><b>Матрица буквами</b><br><textarea id="mx" rows="3" placeholder="Ччк
-Кчз
-Ззк"></textarea><br>З = <select id="mz"><option value="">?</option><option>1</option><option>2</option><option>3</option></select> К = <select id="mk"><option value="">?</option><option>1</option><option>2</option><option>3</option></select> Ч = <select id="mc"><option value="">?</option><option>1</option><option>2</option><option>3</option></select><br><label><input type="checkbox" id="bu" style="width:auto"> читать снизу вверх</label><br><button id="calc">Рассчитать</button><div id="res"></div></section>
-<section><b>Новая матрица</b><br>Р1 <input id="p1" inputmode="numeric" maxlength="3"> Р2 <input id="p2" inputmode="numeric" maxlength="3"> Р3 <input id="p3" inputmode="numeric" maxlength="3">
-<div id="cm"></div>1П <input id="h" type="text" autocomplete="off" placeholder="2-0"> Итог <input id="f" type="text" autocomplete="off" placeholder="3-1"> <select id="oz"><option value="">ОЗ: не знаю</option><option value="1">ОЗ: да</option><option value="0">ОЗ: нет</option></select>
-<br><button id="chk">Прогноз</button> <button id="add">Сохранить результат</button> <button id="del">Удалить последнюю добавленную</button><div id="out"></div></section>
-<section><b>Паттерны</b> <select id="tg"></select><div id="info"></div><div class="w"><table id="tb"></table></div></section>
-<section><b>Резервная копия добавленных записей</b><textarea id="bk" rows="3"></textarea><button id="imp">Загрузить из поля</button></section>
-<script>
-window.onerror=msg=>{const e=document.getElementById('err');if(e)e.textContent='Ошибка: '+msg};
-function safeGet(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
-function safeSet(k,val){try{localStorage.setItem(k,JSON.stringify(val));return true}catch(e){return false}}
-document.addEventListener('DOMContentLoaded',()=>{
-const BASE="122223232,2,2 122123322,0,0 132312132,3,5 122223221,1,3 221223123,1,3 122322122,1,2 221223212,2,3 122223321,1,2 221123212,2,2 132123223,1,3 211231123,1,6 122313221,1,2 132123122,0,3 231221123,1,3 221223221,2,3 221223122,0,0 132122321,1,3 231312122,2,3 221223221,1,2 211233212,2,6 221322321,2,4 132123122,0,2 231312132,2,3 122312212,1,3 221113123,0,2 221213232,0,0 221232221,1,2 231321123,1,2 132311133,2,3 122231222,0,1 221322123,0,0 221232123,2,4 122123123,0,3 221223321,0,1 231321223,1,2 122322122,3,4 221321123,0,1 122132312,2,4 122132213,0,1 132223212,2,2 122132123,3,4 221223211,2,7 132133321,4,7 231311323,1,3 122123312,2,2 122122123,1,2 122133213,3,4 231123232,0,1 122223113,3,5 122123123,2,4 221322321,1,1 122123312,1,2 122322122,0,2 122322122,0,3 122123123,0,3 132123322,0,0 132322311,1,2 122322122,0,2 221232212,2,4 221321223,2,3 122223122,2,3 221321311,1,3 221321123,1,3 122223221,1,3 231223221,1,1 221223221,1,3 122123132,1,3 221223212,1,2 221321221,1,4 221311223,1,2 231311133,1,1 221223223,1,2 221223221,2,5 122322123,1,1 211322331,0,2 122322212,0,4 122322321,0,1 122322132,0,2 221331123,2,2 221322321,0,0 122213123,0,0 122132322,2,3 122213232,0,1 221223122,4,4 122223231,1,4 221223122,0,0 122123322,0,1 221123321,2,5 132223221,1,3 132122133,1,4 132122133,1,1 231213133,1,3 132312321,2,3 122123221,2,3 122312232,1,2 231232221,1,2 231123313,0,1 221123322,2,3 231321113,1,1 122312232,4,4 221223212,2,6 221321321,1,3 321123221,0,0 221332221,1,1 231123311,1,1 112322123,1,2 211233211,2,4 122223212,1,1 231123321,1,2 122232221,1,1 231232122,0,1 221313221,4,5 221223221,2,2 231321231,2,3 122321322,0,2 231213231,1,1 321221321,2,4 122322132,1,2 122322122,2,3 221322321,0,1 122123123,0,1 221123133,0,1 221233122,1,3 231213231,0,0 122322123,1,2 132312133,2,3 122123132,0,1 221321321,0,0 221232221,2,2 122322123,1,2 221123321,1,6 122223222,2,3 122321223,1,3 221231311,2,4 211322221,0,1 122223123,1,6 221313231,1,2 221232131,0,1 132232221,2,2 231232221,4,5 122312223,2,4 122123221,3,4 211132123,2,4 122221321,1,2 231223122,2,6 122232321,2,4 132321322,1,2 221321221,2,4 231113123,0,1 231213322,2,6 221223221,4,4 122321123,3,4 122223123,1,3 122232312,0,1 122311231,1,3 122132321,2,2 231231221,0,5 221133321,2,3 122322123,0,0 132133132,3,4 122322113,2,2 231122321,2,3 122322221,0,3 122123321,1,1 122232231,2,3 231321331,0,0 221321312,0,1 122312232,3,4 221123131,0,0 122322133,3,5 122223321,3,8 221321123,4,5 122322321,0,2 132321133,1,3 221321221,0,1 122223123,2,5 221311221,3,4 122132222,0,3 221321123,0,1 122223221,3,5 122221223,2,4 231132322,1,2 122223122,3,4 122122322,0,3 132321331,1,1 132123122,3,4 231122321,2,4 122221223,1,3 122322122,3,3 122132222,0,2 231122321,1,4 231321221,1,2 122223221,1,3 132132132,3,4 122312122,1,5 221113223,1,1 122321123,1,5 132123321,1,3 221321223,1,4 231123223,2,2 122223221,0,1 221321123,1,2 132322221,3,5 122223221,2,4 231122312,1,3 221331311,1,1 132322221,2,6 132312132,2,5 122223312,2,5 122223312,2,5 221233221,1,3 231123312,2,4 122232123,1,2 231331113,2,3 222231123,0,0 122322122,0,2 122323222,1,2 222322231,1,3 222223222,1,2 122123321,4,6 132132132,0,2 122223212,0,0 222223222,0,0 122123113,4,5 122323223,0,0 122123222,0,1 122123321,1,6 222123222,1,2 122322221,2,3 122323222,4,6 221223122,4,4 122321213,0,3 122322232,2,3 132133133,2,3 122133223,0,2 221321232,2,4 231123222,1,4 221123123,1,1 122321122,2,2 221223122,2,4 231231222,0,1 221123222,0,1 122322122,0,1 122223221,3,10 122231321,0,1 221133123,0,1 132321122,0,3 221223221,0,1 221322223,1,3 221313123,0,1 221322321,2,3 221132312,1,2 221311223,2,2 221133132,2,2 122232322,0,0 221213321,6,6 ".trim().split(/\s+/).reverse(),K='matrix-lib-v1';
-let add=[],dates={};add=safeGet(K,[]);dates=safeGet(K+'d',{});
-const $=i=>document.getElementById(i),P=s=>{const a=s.split(',');return{m:a[0],h:+a[1],f:+a[2],z:a[3]===undefined?null:+a[3]}};
-const T={'Итог больше 2,5':x=>x.f>2,'Итог больше 1,5':x=>x.f>1,'1П больше 0,5':x=>x.h>0,'1П больше 1,5':x=>x.h>1};
-for(const k in T)$('tg').add(new Option(k));
-const cols=m=>[0,1,2].map(i=>m[i]+m[i+3]+m[i+6]);
-function feats(m){const r=[m.slice(0,3),m.slice(3,6),m.slice(6)],c=cols(m),f=['Р1/Р2/Р3 = '+r.join('/')];
-r.forEach((v,i)=>f.push(`Р${i+1} = ${v}`));c.forEach((v,i)=>f.push(`С${i+1} = ${v}`));
-[...m].forEach((v,i)=>f.push(`Р${(i/3|0)+1}, позиция ${i%3+1} = ${v}`));
-for(const[i,j]of[[0,1],[0,2],[1,2]])f.push(`Р${i+1}+Р${j+1} = ${r[i]}+${r[j]}`);
-f.push('Сумма цифр = '+[...m].reduce((s,v)=>s+ +v,0));return f}
-function pval(h,n,p){const z=Math.max(0,Math.abs(h-n*p)-.5)/Math.sqrt(n*p*(1-p)),t=1/(1+.2316419*z);return 2*Math.exp(-z*z/2)*.39894228*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))))}
-function mine(D,y){const p=D.filter(y).length/D.length,M=new Map;
-D.forEach((x,i)=>{for(const k of feats(x.m)){if(!M.has(k))M.set(k,[]);M.get(k).push([i,+y(x)])}});
-const L=[];for(const[k,v]of M){const n=v.length;if(n<8)continue;const h=v.reduce((s,a)=>s+a[1],0),up=h/n>p,q=up?h/n:1-h/n,b=up?p:1-p,z=1.96,
-low=(q+z*z/2/n-z*Math.sqrt(q*(1-q)/n+z*z/4/n/n))/(1+z*z/n),
-half=[v.slice(0,n>>1),v.slice(n>>1)].every(s=>(s.reduce((a,c)=>a+c[1],0)/s.length>p)==up);
-L.push({k,n,up,q,b,low,half,pv:pval(h,n,p),v})}
-L.sort((a,b)=>a.pv-b.pv);let cut=-1;L.forEach((r,i)=>{if(r.pv<=.1*(i+1)/L.length)cut=i});
-L.forEach((r,i)=>r.st=!r.half?'нестабилен':i<=cut?'подтверждён':r.pv<.05?'кандидат':'шум');return{L,p}}
-function forward(D,y){let n=0,ok=0,base=0;for(let s=100;s<D.length;s+=20){const{L,p}=mine(D.slice(0,s),y),g=new Map(L.filter(r=>r.half&&r.pv<.1).map(r=>[r.k,r]));
-for(const x of D.slice(s,s+20)){const c=feats(x.m).map(k=>g.get(k)).filter(Boolean).sort((a,b)=>a.pv-b.pv)[0];if(!c)continue;n++;ok+=c.up==y(x);base+=(p>.5)==y(x)}}
-return{n,ok:n?ok/n:0,base:n?base/n:0}}
-let cur,all;const pc=v=>Math.round(v*100)+'%';
-function render(){all=BASE.concat(add).map(P);const c=BASE.length+Math.floor(add.length/20)*20,y=T[$('tg').value];
-if(!dates[c]){dates[c]=new Date().toLocaleDateString('ru');safeSet(K+'d',dates)}
-cur=mine(all.slice(0,c),y);const w=forward(all.slice(0,c),y),old=c>BASE.length?new Set(mine(all.slice(0,c-20),y).L.filter(r=>r.pv<.05&&r.half).map(r=>r.k)):null;
-$('info').innerHTML=`Записей: ${all.length}. Калибровка по ${c} (${dates[c]}), до следующей: ${20-add.length%20}. Базовая частота: ${pc(cur.p)}.<br><b>Проверка на будущих данных:</b> паттерны угадали ${pc(w.ok)} из ${w.n}, простой выбор частого исхода ${pc(w.base)}. ${w.n&&w.ok>w.base+1/Math.sqrt(w.n)?'Преимущество есть, проверяйте дальше.':'<b>Надёжного преимущества нет.</b>'}`;
-$('tb').innerHTML='<tr><th>Комбинация / триггер<th>Прогноз<th>Совпад.<th>Точность (база)<th>Нижняя граница 95%<th>Динамика по четвертям<th>Статус<th>Вес<th>Калибровка</tr>'+cur.L.filter(r=>r.pv<.2).map(r=>{const d=[0,1,2,3].map(i=>{const s=r.v.filter(a=>(a[0]*4/c|0)==i);return s.length?pc(s.filter(a=>a[1]==r.up).length/s.length):'–'}).join(' → ');
-return`<tr><td>${r.k}<td>${r.up?'да':'нет'}<td>${r.n}<td>${pc(r.q)} (${pc(r.b)})<td>${pc(r.low)}<td>${d}<td>${r.st}${old&&!old.has(r.k)&&r.pv<.05&&r.half?' · новый':''}<td>${r.half?pc(r.n/(r.n+50)):'0%'}<td>${dates[c]}</tr>`}).join('')||'<tr><th>Паттерны не найдены</tr>';
-$('bk').value=add.join(' ')}
-const mat=()=>{const m=$('p1').value+$('p2').value+$('p3').value;return/^[123]{9}$/.test(m)?m:null};
-function save(){if(!safeSet(K,add)){$('out').textContent='Не удалось сохранить: скопируйте резервную копию.'}render()}
-['p1','p2','p3'].forEach(i=>$(i).oninput=()=>{const m=mat();$('cm').textContent=m?'С1/С2/С3: '+cols(m).join(' / '):''});
-$('chk').onclick=()=>{const m=mat();if(!m){$('out').textContent='Введите по три цифры 1–3 в Р1, Р2, Р3.';return}
-const same=all.filter(x=>x.m==m),g=new Map(cur.L.map(r=>[r.k,r]));
-const fc=Object.entries(T).map(([name,y])=>{const{L,p}=mine(all,y),g=new Map(L.map(r=>[r.k,r])),t=feats(m).map(k=>g.get(k)).filter(r=>r&&r.half&&r.pv<.2).sort((a,b)=>a.pv-b.pv)[0],q=t?((t.up?t.q:1-t.q)*t.n+50*p)/(t.n+50):p;return`${name}: <b>${q>.5?'ДА':'НЕТ'}</b>, оценка ${pc(q>.5?q:1-q)} (без матрицы: ${pc(p>.5?p:1-p)} за «${p>.5?'да':'нет'}»)`});
-$('out').innerHTML=`<p><b>Прогноз</b><br>${fc.join('<br>')}<br><small>Оценка ориентировочная: при проверке на новых записях явного преимущества перед частым исходом не было.</small></p><p>Точные совпадения: ${same.length?same.map(x=>x.h+' / '+x.f).join(', ')+' (1П / итог)':'нет'}</p>`+(feats(m).map(k=>g.get(k)).filter(r=>r&&r.pv<.2).map(r=>`${r.k}: ${r.up?'да':'нет'}, ${pc(r.q)} из ${r.n}, ${r.st}`).join('<br>')||'Сильных триггеров нет.');
-const raw=$('h').value.trim(),sm=raw.match(/^(\d+)\s*[:\-–—]\s*(\d+)$/),hv=sm?+sm[1]+ +sm[2]:/^\d+$/.test(raw)?+raw:null;
-if(hv!=null){const S=all.filter(x=>x.h==hv),n=S.length;let t='';
-if(n){const d={};S.forEach(x=>d[x.f]=(d[x.f]||0)+1);const top=Object.entries(d).sort((a,b)=>b[1]-a[1]).slice(0,3);
-t=`Чаще всего итог: <b>${top[0][0]}</b> (${pc(top[0][1]/n)}).<br>Варианты: ${top.map(a=>a[0]+' — '+pc(a[1]/n)).join(', ')}.<br>Будет ещё гол: ${pc(S.filter(x=>x.f>hv).length/n)}.<br><small>По ${n} записям с таким же числом голов в 1П${n<10?' (мало данных)':''}. Матрица здесь не учитывается.</small>`}
-else t='В базе нет записей с таким 1П.';
-$('out').innerHTML=`<p><b>Итог при 1П = ${hv}</b><br>${t}</p>`+$('out').innerHTML}};
-$('add').onclick=()=>{const sc=v=>{v=v.trim();const a=v.match(/^(\d+)\s*[:\-–—]\s*(\d+)$/);return a?String(+a[1]+ +a[2]):v};const m=mat(),h=sc($('h').value),f=sc($('f').value);if(!m||!/^\d+$/.test(h)||!/^\d+$/.test(f)||+h>+f){$('out').textContent='Проверьте матрицу и счёт: 1П не может быть больше итога.';return}add.push([m,h,f,...($('oz').value?[$('oz').value]:[])].join(','));$('out').textContent='Сохранено.';['p1','p2','p3','h','f'].forEach(i=>$(i).value='');$('cm').textContent='';save()};
-$('del').onclick=()=>{add.pop();save()};
-$('imp').onclick=()=>{const a=$('bk').value.trim().split(/\s+/).filter(Boolean);if(a.every(s=>/^[123]{9},\d+,\d+(,[01])?$/.test(s))){add=a;save()}else $('out').textContent='Неверный формат копии.'};
-$('tg').onchange=render;render();
-let mp={};mp=safeGet(K+'map',{});
-$('mz').value=mp['з']||'';$('mk').value=mp['к']||'';$('mc').value=mp['ч']||'';
-$('calc').onclick=()=>{const L=$('mx').value.toLowerCase().split('\n').map(s=>s.replace(/\s/g,'')).filter(s=>/^[зкч]{3}$/.test(s));
-if(L.length!=3){$('res').textContent='Нужны три строки по три буквы: З, К, Ч.';return}
-if($('bu').checked)L.reverse();
-const s=L.join(''),c=cols(s),kn=[...s].filter(x=>x=='к').length,U=v=>v.toUpperCase();
-let out=`<p>Р: ${L.map(U).join(' → ')}<br>С1: ${U(c[0])} / С2: ${U(c[1])} / С3: ${U(c[2])} (букв К: ${kn})</p>`;
-mp={'з':$('mz').value,'к':$('mk').value,'ч':$('mc').value};
-if(new Set(Object.values(mp).filter(Boolean)).size!=3){$('res').innerHTML=out+'<p><b>Укажите, какой цифре соответствует каждая буква (разные цифры), чтобы сравнить с базой.</b></p>';return}
-safeSet(K+'map',mp);
-const m=[...s].map(x=>mp[x]).join(''),dc=cols(m);
-[0,1,2].forEach(i=>$('p'+(i+1)).value=m.slice(i*3,i*3+3));
-const F=[[kn>=3?'К ≥ 3':'К < 3',x=>([...x.m].filter(d=>d==mp['к']).length>=3)==(kn>=3)]];
-[0,1,2].forEach(i=>F.push([`Р${i+1} = ${U(L[i])}`,x=>x.m.slice(i*3,i*3+3)==m.slice(i*3,i*3+3)]));
-[0,1,2].forEach(i=>F.push([`С${i+1} = ${U(c[i])}`,x=>cols(x.m)[i]==dc[i]]));
-for(const[name,yes,no,y]of[['Тотал 2,5','ТБ 2.5','ТМ 2.5',x=>x.f>2],['Обе забьют','Да','Нет',x=>x.z==null?null:x.z==1],['1 тайм, тотал 1,5','ТБ 1.5','ТМ 1.5',x=>x.h>1]]){
-const D=all.filter(x=>y(x)!=null);if(D.length<10){out+=`<p><b>${name}:</b> мало данных (записей: ${D.length}, нужно 10).</p>`;continue}
-const p=D.filter(y).length/D.length;let best=null,lines=[`фон базы: ${pc(p)} [${D.filter(y).length}/${D.length}]`];
-for(const[lab,t]of F){const S=D.filter(t),n=S.length,h=S.filter(y).length;lines.push(n?`${lab}: ${pc(h/n)} [${h}/${n}]${n<10?' мало данных':''}`:`${lab}: не встречалось`);if(n>=10){const pv=pval(h,n,p);if(!best||pv<best.pv)best={pv,n,h}}}
-const q=best?(best.h+50*p)/(best.n+50):p;
-out+=`<p><b>${name}: ${Math.abs(q-.5)<.1?'пропуск':q>.5?yes:no}</b> (оценка «${yes}» ${pc(q)})<br><small>Доля «${yes}»: ${lines.join('<br>')}</small></p>`}
-$('res').innerHTML=out+'<small>Это срез по прошлым записям, а не надёжный прогноз.</small>'};
+<!-- Поддержка светлой и тёмной темы + safe-area для iPhone/Safari -->
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f4f6f9;
+  --card:#ffffff;
+  --text:#17202a;
+  --muted:#5f6b7a;
+  --line:#dce1e7;
+  --accent:#2563eb;
+  --accent-hover:#1d4ed8;
+  --ok:#16a34a;
+  --warn:#d97706;
+  --bad:#dc2626;
+  --chip:#eef2f7;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0f141a;
+    --card:#192028;
+    --text:#e8edf3;
+    --muted:#9aa5b1;
+    --line:#2b3541;
+    --accent:#60a5fa;
+    --accent-hover:#3b82f6;
+    --chip:#222b36;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 28px);
+}
+.wrap{max-width:740px;margin:0 auto}
+header{margin-bottom:14px}
+h1{font-size:21px;margin:0 0 4px;letter-spacing:-0.01em}
+.sub{color:var(--muted);font-size:13px}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:15px;
+  margin-bottom:12px;
+  box-shadow:0 1px 2px rgba(0,0,0,0.04);
+}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+input,button,textarea{
+  font:inherit;
+  border-radius:10px;
+  border:1px solid var(--line);
+  padding:11px 13px;
+  color:var(--text);
+  background:var(--bg);
+  -webkit-appearance:none;
+}
+input[type="text"],textarea{width:100%}
+input[type="text"]:focus{outline:2px solid var(--accent);border-color:transparent}
+button{
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .15s,transform .05s;
+}
+button:hover{background:var(--accent-hover)}
+button:active{transform:scale(0.99)}
+button.sec{
+  background:var(--chip);
+  color:var(--text);
+  border:1px solid var(--line);
+  font-weight:500;
+}
+button.bad{
+  background:rgba(220,38,38,0.12);
+  color:var(--bad);
+  border:1px solid rgba(220,38,38,0.28);
+}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row > button{flex:1;min-width:128px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+@media(max-width:460px){
+  .grid{grid-template-columns:1fr}
+}
+.stat{
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:10px 12px;
+}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:15px;font-weight:700;margin-top:2px}
+.meta{
+  font-size:13px;
+  color:var(--muted);
+  margin-top:10px;
+  padding:10px 12px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.pred{
+  margin-top:10px;
+  padding:12px 14px;
+  background:var(--bg);
+  border-radius:10px;
+  border-left:4px solid var(--accent);
+}
+.pred ul{margin:6px 0 0;padding-left:18px}
+.pred li{margin:5px 0;font-size:14px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.badge{
+  font-size:12px;
+  padding:3px 8px;
+  border-radius:999px;
+  background:var(--chip);
+  border:1px solid var(--line);
+  color:var(--text);
+}
+.badge.ok{background:rgba(22,163,74,0.14);border-color:rgba(22,163,74,0.35);color:var(--ok)}
+.table-wrap{
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  margin-top:10px;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:340px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+th{background:var(--bg);font-weight:600;color:var(--muted);font-size:12px}
+.pos{color:var(--ok);font-weight:700}
+.neg{color:var(--bad);font-weight:700}
+.msg{margin-top:8px;font-size:13px;color:var(--ok)}
+.err{margin-top:8px;font-size:13px;color:var(--bad)}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Заголовок и сводка по базе -->
+  <header>
+    <h1>Анализатор матриц и ROI</h1>
+    <div class="sub">Закрытых матчей в базе: <b id="baseTotal">266</b> • Автосохранение в браузере (iPhone / ПК)</div>
+  </header>
 
+  <!-- 1. Ввод матрицы, расчёт траектории, прогноз и сохранение результата -->
+  <section class="card">
+    <h2>1. Анализ матрицы (Р1 / Р2 / Р3)</h2>
+    <input id="matrixInput" type="text" placeholder="Например: ЧЧЗ / КЧЧ / ЗЧЧ" autocomplete="off" autocapitalize="characters">
+    <div class="hint">Форматы: <code>ЧЧЗ / КЧЧ / ЗЧЧ</code>, через пробел, <code>,</code>, <code>;</code>, <code>|</code> или 9 символов подряд. Буквы: З (+1), К (-1), Ч (0).</div>
+    <div class="row">
+      <button id="btnAnalyze">Рассчитать прогноз</button>
+      <button id="btnClear" class="sec">Очистить</button>
+    </div>
+    <div id="errBox" class="err"></div>
+
+    <div id="resultBox" style="display:none">
+      <div class="meta" id="metaBox"></div>
+      <div class="badges" id="badgeBox"></div>
+      <div class="pred">
+        <b>Прогноз:</b>
+        <ul id="predList"></ul>
+      </div>
+      <div style="margin-top:12px">
+        <label for="scoreInput" style="font-size:13px;color:var(--muted)">Фактический счёт (1Т, Итог — например: 2-0, 2-2 или 1:0 / 2:1):</label>
+        <input id="scoreInput" type="text" placeholder="2-0, 2-2" style="margin-top:6px" inputmode="text" autocomplete="off">
+        <div class="row">
+          <button id="btnSaveResult">Сохранить результат в базу</button>
+        </div>
+        <div id="saveMsg" class="msg"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Таблица ROI -->
+  <section class="card">
+    <h2>2. ROI по выданным прогнозам <span class="badge">флэт 1 номинал</span></h2>
+    <div class="table-wrap">
+      <table id="roiTable">
+        <thead>
+          <tr><th>Линия</th><th>Кэф</th><th>Побед/Ставок</th><th>Прибыль</th><th>ROI</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. База, бакеты итоговой суммы и экспорт/импорт matrix_state.json -->
+  <section class="card">
+    <h2>3. База и резервная копия (matrix_state.json)</h2>
+    <div class="grid" id="baseGrid"></div>
+    <div class="table-wrap">
+      <table id="sumTable">
+        <thead>
+          <tr><th>Итог ленты</th><th>Матчей</th><th>ТБ 2.5</th><th>ОЗ Да</th><th>1Т ТБ 1.5</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="btnExport" class="sec">Экспорт JSON</button>
+      <button id="btnImport" class="sec">Импорт JSON</button>
+      <button id="btnReset" class="bad">Сброс базы</button>
+    </div>
+    <input id="fileInput" type="file" accept=".json,application/json" style="display:none">
+    <div id="ioMsg" class="msg"></div>
+  </section>
+</div>
+
+<script>
+// Константы и начальное состояние PredictorState (1-в-1 с Python-кодом)
+const STORAGE_KEY = "matrix_predictor_state_v1";
+const STEP_MAP = { "З": 1, "К": -1, "Ч": 0 };
+const HT_FILTERS_R2 = new Set(["КЗЧ", "ЗКЧ"]);
+const HT_FILTERS_C1 = new Set(["ЗЗЧ"]);
+const ODDS = { TB25: 1.8, OZ_YES: 1.7, HT_TB15: 2.3, TB35: 3.0 };
+
+function defaultState() {
+  return {
+    base: { total: 266, tb25: 140, oz_yes: 145, ht_tb15: 98 },
+    by_final_sum: {
+      "-2": { total: 1, tb25: 1, oz_yes: 1, ht_tb15: 1 },
+      "-1": { total: 21, tb25: 10, oz_yes: 10, ht_tb15: 7 },
+      "0": { total: 100, tb25: 47, oz_yes: 50, ht_tb15: 35 },
+      "1": { total: 121, tb25: 68, oz_yes: 69, ht_tb15: 45 },
+      "2": { total: 19, tb25: 12, oz_yes: 13, ht_tb15: 8 },
+      "3": { total: 4, tb25: 2, oz_yes: 2, ht_tb15: 2 }
+    },
+    by_asym_rows: {
+      "0": { total: 2, tb25: 0, oz_yes: 0, ht_tb15: 0 },
+      "1": { total: 66, tb25: 35, oz_yes: 34, ht_tb15: 23 },
+      "2": { total: 116, tb25: 52, oz_yes: 64, ht_tb15: 38 },
+      "3": { total: 82, tb25: 53, oz_yes: 47, ht_tb15: 37 }
+    },
+    roi: {
+      TB25: { bets: 4, wins: 2 },
+      OZ_YES: { bets: 10, wins: 6 },
+      HT_TB15: { bets: 1, wins: 1 },
+      TB35: { bets: 0, wins: 0 }
+    }
+  };
+}
+
+// Безопасная работа с localStorage (fallback при ограничениях Safari/Quick Look)
+function loadState() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.base && parsed.by_final_sum && parsed.by_asym_rows && parsed.roi) {
+      return parsed;
+    }
+    return defaultState();
+  } catch (e) {
+    return defaultState();
+  }
+}
+
+function saveState(st) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+let state = loadState();
+let lastInfo = null;
+let lastPred = null;
+
+function pct(bucket, field) {
+  if (!bucket || !bucket.total) return 0;
+  return (bucket[field] / bucket.total) * 100;
+}
+
+function fmtSigned(n) {
+  return n >= 0 ? "+" + n : String(n);
+}
+
+// Парсинг матрицы (пробелы, "/", ",", ";", "|" или слитно 9 символов)
+function parseMatrix(text) {
+  const cleaned = String(text || "").trim()
+    .replace(/з/g, "З").replace(/к/g, "К").replace(/ч/g, "Ч")
+    .replace(/[\/,;|]/g, " ");
+  let parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 1 && parts[0].length === 9) {
+    parts = [parts[0].slice(0, 3), parts[0].slice(3, 6), parts[0].slice(6, 9)];
+  }
+  if (parts.length !== 3 || parts.some(p => p.length !== 3 || /[^ЗКЧ]/.test(p))) {
+    throw new Error("Нужны 3 строки по 3 символа из набора З, К, Ч (например: ЧЧЗ / КЧЧ / ЗЧЧ).");
+  }
+  return parts;
+}
+
+// Классификация краёв строки
+function rowEdgeType(row) {
+  const left = row[0];
+  const right = row[2];
+  if ((left === "К" && right === "З") || (left === "З" && right === "К")) return "зеркало";
+  if ((left === "Ч") !== (right === "Ч")) return "асимметрия";
+  return "нейтраль";
+}
+
+// Анализ матрицы: столбцы, лента Р3→Р2→Р1, траектория, фильтр 1Т
+function analyzeMatrix(rows) {
+  const [r1, r2, r3] = rows;
+  const cols = [
+    r1[0] + r2[0] + r3[0],
+    r1[1] + r2[1] + r3[1],
+    r1[2] + r2[2] + r3[2]
+  ];
+  const ribbon = r3 + r2 + r1;
+  const trajectory = [];
+  let acc = 0;
+  for (const ch of ribbon) {
+    acc += STEP_MAP[ch];
+    trajectory.push(acc);
+  }
+  const edgeTypes = [rowEdgeType(r1), rowEdgeType(r2), rowEdgeType(r3)];
+  const asymCount = edgeTypes.filter(x => x === "асимметрия").length;
+
+  return {
+    rows,
+    cols,
+    trajectory,
+    final_sum: trajectory[trajectory.length - 1],
+    min_val: Math.min(...trajectory),
+    max_val: Math.max(...trajectory),
+    edge_types: edgeTypes,
+    asym_count: asymCount,
+    ht_filter: HT_FILTERS_R2.has(r2) || HT_FILTERS_C1.has(cols[0])
+  };
+}
+
+// Формирование прогноза и пояснений (1-в-1 с Python-кодом)
+function predict(st, info) {
+  const sumBucket = st.by_final_sum[String(info.final_sum)];
+  const asymBucket = st.by_asym_rows[String(info.asym_count)];
+  const baseTb25Pct = pct(st.base, "tb25");
+  const baseOzPct = pct(st.base, "oz_yes");
+
+  let pickTb25;
+  if (info.final_sum === -1 || info.final_sum === 0) pickTb25 = "ТМ 2.5";
+  else if (info.final_sum === 1 || info.final_sum === 2) pickTb25 = "ТБ 2.5";
+  else pickTb25 = baseTb25Pct >= 50.0 ? "ТБ 2.5" : "ТМ 2.5";
+
+  let pickOz;
+  if (info.final_sum === -1) pickOz = "ОЗ: Нет";
+  else if (info.final_sum === 1 || info.final_sum === 2) pickOz = "ОЗ: Да";
+  else pickOz = baseOzPct >= 50.0 ? "ОЗ: Да" : "ОЗ: Нет";
+
+  const pickHt15 = info.ht_filter ? "Да" : "Нет";
+
+  let sumNote;
+  if (sumBucket && sumBucket.total > 0) {
+    const cnt = pickTb25 === "ТБ 2.5" ? sumBucket.tb25 : sumBucket.total - sumBucket.tb25;
+    const pr = pickTb25 === "ТБ 2.5" ? pct(sumBucket, "tb25") : 100.0 - pct(sumBucket, "tb25");
+    sumNote = `по итогу ${fmtSigned(info.final_sum)} — ${cnt}/${sumBucket.total}, ${pr.toFixed(1)}%`;
+  } else {
+    sumNote = `по фону базы ${baseTb25Pct.toFixed(1)}%`;
+  }
+
+  const asymNote = (asymBucket && asymBucket.total > 0)
+    ? `; при ${info.asym_count} асимметричных строках — ${asymBucket.tb25}/${asymBucket.total}, ${pct(asymBucket, "tb25").toFixed(1)}%`
+    : "";
+
+  let ozNote;
+  if (sumBucket && sumBucket.total > 0) {
+    const cnt = pickOz === "ОЗ: Да" ? sumBucket.oz_yes : sumBucket.total - sumBucket.oz_yes;
+    const pr = pickOz === "ОЗ: Да" ? pct(sumBucket, "oz_yes") : 100.0 - pct(sumBucket, "oz_yes");
+    ozNote = `по итогу ${fmtSigned(info.final_sum)} — ${cnt}/${sumBucket.total}, ${pr.toFixed(1)}%`;
+  } else {
+    ozNote = `по фону базы ${baseOzPct.toFixed(1)}%`;
+  }
+
+  let htNote;
+  if (info.ht_filter) {
+    htNote = "по активному фильтру 1Т";
+  } else if (sumBucket && sumBucket.total > 0) {
+    htNote = `по итогу ${fmtSigned(info.final_sum)} — ${sumBucket.ht_tb15}/${sumBucket.total}, ${pct(sumBucket, "ht_tb15").toFixed(1)}%`;
+  } else {
+    htNote = `по фону базы ${pct(st.base, "ht_tb15").toFixed(1)}%`;
+  }
+
+  return {
+    pick_tb25: pickTb25,
+    pick_oz: pickOz,
+    pick_ht15: pickHt15,
+    lines: [
+      `Тотал 2.5: <b>${pickTb25}</b> (${sumNote}${asymNote})`,
+      `Обе забьют: <b>${pickOz}</b> (${ozNote})`,
+      `Тотал 1 тайм: ТБ 1.5 — <b>${pickHt15}</b> (${htNote})`
+    ]
+  };
+}
+
+// Парсинг фактического счёта "1Т, Итог"
+function parseScore(text) {
+  const parts = String(text || "").trim()
+    .replace(/\//g, ",")
+    .replace(/\s+/g, ",")
+    .split(",")
+    .filter(Boolean);
+  if (parts.length !== 2) {
+    throw new Error("Формат счёта: 1Т, Итог (например: 2-0, 2-2 или 1:0 / 2:1).");
+  }
+  const splitGoals = token => {
+    const g = token.replace(/:/g, "-").split("-");
+    if (g.length !== 2 || !/^\d+$/.test(g[0]) || !/^\d+$/.test(g[1])) {
+      throw new Error("Неверный формат счёта. Используйте 1-0, 2-1.");
+    }
+    return [Number(g[0]), Number(g[1])];
+  };
+  return [splitGoals(parts[0]), splitGoals(parts[1])];
+}
+
+function addToBucket(st, bucketGroup, key, isTb25, isOz, isHt15) {
+  if (!st[bucketGroup][key]) {
+    st[bucketGroup][key] = { total: 0, tb25: 0, oz_yes: 0, ht_tb15: 0 };
+  }
+  const b = st[bucketGroup][key];
+  b.total += 1;
+  b.tb25 += isTb25 ? 1 : 0;
+  b.oz_yes += isOz ? 1 : 0;
+  b.ht_tb15 += isHt15 ? 1 : 0;
+}
+
+// Рендер интерфейса
+function renderAll() {
+  document.getElementById("baseTotal").textContent = state.base.total;
+
+  // Таблица ROI
+  const roiBody = document.querySelector("#roiTable tbody");
+  const titles = [
+    ["TB25", "ТБ 2.5"],
+    ["OZ_YES", "ОЗ: Да"],
+    ["HT_TB15", "1Т ТБ 1.5"],
+    ["TB35", "ТБ 3.5"]
+  ];
+  roiBody.innerHTML = titles.map(([key, title]) => {
+    const line = state.roi[key] || { bets: 0, wins: 0 };
+    const odd = ODDS[key];
+    const profit = line.wins * odd - line.bets;
+    const roi = line.bets ? (profit / line.bets) * 100 : 0;
+    const cls = profit > 0 ? "pos" : profit < 0 ? "neg" : "";
+    return `<tr>
+      <td>${title}</td>
+      <td>${odd.toFixed(1)}</td>
+      <td>${line.wins}/${line.bets}</td>
+      <td class="${cls}">${profit >= 0 ? "+" : ""}${profit.toFixed(2)}</td>
+      <td class="${cls}">${roi >= 0 ? "+" : ""}${roi.toFixed(2)}%</td>
+    </tr>`;
+  }).join("");
+
+  // Сводные карточки базы
+  document.getElementById("baseGrid").innerHTML = [
+    ["ТБ 2.5", `${state.base.tb25}/${state.base.total} (${pct(state.base, "tb25").toFixed(1)}%)`],
+    ["ОЗ Да", `${state.base.oz_yes}/${state.base.total} (${pct(state.base, "oz_yes").toFixed(1)}%)`],
+    ["1Т ТБ 1.5", `${state.base.ht_tb15}/${state.base.total} (${pct(state.base, "ht_tb15").toFixed(1)}%)`]
+  ].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+
+  // Таблица по итогу ленты (by_final_sum)
+  const sumBody = document.querySelector("#sumTable tbody");
+  const keys = Object.keys(state.by_final_sum).sort((a, b) => Number(a) - Number(b));
+  sumBody.innerHTML = keys.map(k => {
+    const b = state.by_final_sum[k];
+    return `<tr>
+      <td><b>${Number(k) >= 0 ? "+" + k : k}</b></td>
+      <td>${b.total}</td>
+      <td>${b.tb25} (${pct(b, "tb25").toFixed(1)}%)</td>
+      <td>${b.oz_yes} (${pct(b, "oz_yes").toFixed(1)}%)</td>
+      <td>${b.ht_tb15} (${pct(b, "ht_tb15").toFixed(1)}%)</td>
+    </tr>`;
+  }).join("");
+}
+
+function handleAnalyze() {
+  const errBox = document.getElementById("errBox");
+  const saveMsg = document.getElementById("saveMsg");
+  errBox.textContent = "";
+  saveMsg.textContent = "";
+
+  try {
+    const rows = parseMatrix(document.getElementById("matrixInput").value);
+    lastInfo = analyzeMatrix(rows);
+    lastPred = predict(state, lastInfo);
+
+    document.getElementById("metaBox").innerHTML =
+      `<b>${lastInfo.rows.join(" / ")}</b> (столбцы <b>${lastInfo.cols.join(" / ")}</b>; ` +
+      `лента Р3→Р2→Р1: ${lastInfo.trajectory.join(", ")}, ` +
+      `итог <b>${fmtSigned(lastInfo.final_sum)}</b>, мин ${lastInfo.min_val} / макс ${lastInfo.max_val}; ` +
+      `асимметричных строк: <b>${lastInfo.asym_count}</b>)`;
+
+    document.getElementById("badgeBox").innerHTML =
+      lastInfo.edge_types.map((t, i) => `<span class="badge">Р${i + 1}: ${t}</span>`).join("") +
+      (lastInfo.ht_filter ? `<span class="badge ok">Фильтр 1Т активен</span>` : "");
+
+    document.getElementById("predList").innerHTML = lastPred.lines.map(l => `<li>${l}</li>`).join("");
+    document.getElementById("resultBox").style.display = "block";
+  } catch (e) {
+    errBox.textContent = e.message;
+    document.getElementById("resultBox").style.display = "none";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderAll();
+
+  document.getElementById("btnAnalyze").addEventListener("click", handleAnalyze);
+  document.getElementById("matrixInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAnalyze();
+    }
+  });
+
+  document.getElementById("btnClear").addEventListener("click", () => {
+    document.getElementById("matrixInput").value = "";
+    document.getElementById("scoreInput").value = "";
+    document.getElementById("errBox").textContent = "";
+    document.getElementById("saveMsg").textContent = "";
+    document.getElementById("resultBox").style.display = "none";
+    lastInfo = null;
+    lastPred = null;
+  });
+
+  document.getElementById("btnSaveResult").addEventListener("click", () => {
+    const errBox = document.getElementById("errBox");
+    const saveMsg = document.getElementById("saveMsg");
+    errBox.textContent = "";
+    saveMsg.textContent = "";
+
+    if (!lastInfo || !lastPred) {
+      errBox.textContent = "Сначала рассчитайте прогноз по матрице.";
+      return;
+    }
+
+    try {
+      const [[ht1, ht2], [ft1, ft2]] = parseScore(document.getElementById("scoreInput").value);
+      const isTb25 = (ft1 + ft2) >= 3;
+      const isOz = ft1 > 0 && ft2 > 0;
+      const isHt15 = (ht1 + ht2) >= 2;
+
+      state.base.total += 1;
+      state.base.tb25 += isTb25 ? 1 : 0;
+      state.base.oz_yes += isOz ? 1 : 0;
+      state.base.ht_tb15 += isHt15 ? 1 : 0;
+
+      addToBucket(state, "by_final_sum", String(lastInfo.final_sum), isTb25, isOz, isHt15);
+      addToBucket(state, "by_asym_rows", String(lastInfo.asym_count), isTb25, isOz, isHt15);
+
+      if (lastPred.pick_tb25 === "ТБ 2.5") {
+        state.roi.TB25.bets += 1;
+        if (isTb25) state.roi.TB25.wins += 1;
+      }
+      if (lastPred.pick_oz === "ОЗ: Да") {
+        state.roi.OZ_YES.bets += 1;
+        if (isOz) state.roi.OZ_YES.wins += 1;
+      }
+      if (lastPred.pick_ht15 === "Да") {
+        state.roi.HT_TB15.bets += 1;
+        if (isHt15) state.roi.HT_TB15.wins += 1;
+      }
+
+      const saved = saveState(state);
+      renderAll();
+      document.getElementById("scoreInput").value = "";
+      saveMsg.textContent = saved
+        ? `Сохранено. Закрытых матчей в базе: ${state.base.total}.`
+        : `Обновлено в памяти (нажмите «Экспорт JSON» для резервной копии). Матчей: ${state.base.total}.`;
+    } catch (e) {
+      errBox.textContent = e.message;
+    }
+  });
+
+  document.getElementById("btnExport").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "matrix_state.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    document.getElementById("ioMsg").textContent = "Файл matrix_state.json скачан.";
+  });
+
+  document.getElementById("btnImport").addEventListener("click", () => {
+    document.getElementById("fileInput").click();
+  });
+
+  document.getElementById("fileInput").addEventListener("change", ev => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!parsed.base || !parsed.by_final_sum || !parsed.by_asym_rows || !parsed.roi) {
+          throw new Error("Неверный формат matrix_state.json.");
+        }
+        state = parsed;
+        saveState(state);
+        renderAll();
+        document.getElementById("ioMsg").textContent = `Импортировано. Матчей в базе: ${state.base.total}.`;
+      } catch (e) {
+        document.getElementById("ioMsg").textContent = "Ошибка импорта: " + e.message;
+      }
+      ev.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    state = defaultState();
+    saveState(state);
+    renderAll();
+    document.getElementById("ioMsg").textContent = "База сброшена к начальным значениям (266 матчей).";
+  });
 });
-</script></body></html>
+</script>
+</body>
+</html>
