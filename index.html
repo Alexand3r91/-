@@ -16,7 +16,7 @@ button{font-weight:500;cursor:pointer}
 table{min-width:600px;font-size:13px}th{background:var(--b);position:sticky;top:0;z-index:1}
 input,select,textarea{font-size:16px}section{overflow-wrap:anywhere}
 </style></head><body>
-<h2>Библиотека матриц <small>версия 2</small></h2>
+<h2>Библиотека матриц <small>версия 3</small></h2>
 <div id="err" style="color:#d93025;font-weight:bold;margin:6px 0"></div>
 <section><b>Матрица буквами</b><br><textarea id="mx" rows="3" placeholder="Ччк
 Кчз
@@ -68,7 +68,13 @@ function save(){if(!safeSet(K,add)){$('out').textContent='Не удалось с
 $('chk').onclick=()=>{const m=mat();if(!m){$('out').textContent='Введите по три цифры 1–3 в Р1, Р2, Р3.';return}
 const same=all.filter(x=>x.m==m),g=new Map(cur.L.map(r=>[r.k,r]));
 const fc=Object.entries(T).map(([name,y])=>{const{L,p}=mine(all,y),g=new Map(L.map(r=>[r.k,r])),t=feats(m).map(k=>g.get(k)).filter(r=>r&&r.half&&r.pv<.2).sort((a,b)=>a.pv-b.pv)[0],q=t?((t.up?t.q:1-t.q)*t.n+50*p)/(t.n+50):p;return`${name}: <b>${q>.5?'ДА':'НЕТ'}</b>, оценка ${pc(q>.5?q:1-q)} (без матрицы: ${pc(p>.5?p:1-p)} за «${p>.5?'да':'нет'}»)`});
-$('out').innerHTML=`<p><b>Прогноз</b><br>${fc.join('<br>')}<br><small>Оценка ориентировочная: при проверке на новых записях явного преимущества перед частым исходом не было.</small></p><p>Точные совпадения: ${same.length?same.map(x=>x.h+' / '+x.f).join(', ')+' (1П / итог)':'нет'}</p>`+(feats(m).map(k=>g.get(k)).filter(r=>r&&r.pv<.2).map(r=>`${r.k}: ${r.up?'да':'нет'}, ${pc(r.q)} из ${r.n}, ${r.st}`).join('<br>')||'Сильных триггеров нет.')};
+$('out').innerHTML=`<p><b>Прогноз</b><br>${fc.join('<br>')}<br><small>Оценка ориентировочная: при проверке на новых записях явного преимущества перед частым исходом не было.</small></p><p>Точные совпадения: ${same.length?same.map(x=>x.h+' / '+x.f).join(', ')+' (1П / итог)':'нет'}</p>`+(feats(m).map(k=>g.get(k)).filter(r=>r&&r.pv<.2).map(r=>`${r.k}: ${r.up?'да':'нет'}, ${pc(r.q)} из ${r.n}, ${r.st}`).join('<br>')||'Сильных триггеров нет.');
+const raw=$('h').value.trim(),sm=raw.match(/^(\d+)\s*[:\-–—]\s*(\d+)$/),hv=sm?+sm[1]+ +sm[2]:/^\d+$/.test(raw)?+raw:null;
+if(hv!=null){const S=all.filter(x=>x.h==hv),n=S.length;let t='';
+if(n){const d={};S.forEach(x=>d[x.f]=(d[x.f]||0)+1);const top=Object.entries(d).sort((a,b)=>b[1]-a[1]).slice(0,3);
+t=`Чаще всего итог: <b>${top[0][0]}</b> (${pc(top[0][1]/n)}).<br>Варианты: ${top.map(a=>a[0]+' — '+pc(a[1]/n)).join(', ')}.<br>Будет ещё гол: ${pc(S.filter(x=>x.f>hv).length/n)}.<br><small>По ${n} записям с таким же числом голов в 1П${n<10?' (мало данных)':''}. Матрица здесь не учитывается.</small>`}
+else t='В базе нет записей с таким 1П.';
+$('out').innerHTML=`<p><b>Итог при 1П = ${hv}</b><br>${t}</p>`+$('out').innerHTML}};
 $('add').onclick=()=>{const sc=v=>{v=v.trim();const a=v.match(/^(\d+)\s*[:\-–—]\s*(\d+)$/);return a?String(+a[1]+ +a[2]):v};const m=mat(),h=sc($('h').value),f=sc($('f').value);if(!m||!/^\d+$/.test(h)||!/^\d+$/.test(f)||+h>+f){$('out').textContent='Проверьте матрицу и счёт: 1П не может быть больше итога.';return}add.push([m,h,f,...($('oz').value?[$('oz').value]:[])].join(','));$('out').textContent='Сохранено.';['p1','p2','p3','h','f'].forEach(i=>$(i).value='');$('cm').textContent='';save()};
 $('del').onclick=()=>{add.pop();save()};
 $('imp').onclick=()=>{const a=$('bk').value.trim().split(/\s+/).filter(Boolean);if(a.every(s=>/^[123]{9},\d+,\d+(,[01])?$/.test(s))){add=a;save()}else $('out').textContent='Неверный формат копии.'};
