@@ -14,6 +14,7 @@ input,select,button,textarea{padding:8px;-webkit-appearance:none}
 button{font-weight:500;cursor:pointer}
 .w{-webkit-overflow-scrolling:touch;border:1px solid var(--l);border-radius:6px;margin-top:8px}
 table{min-width:600px;font-size:13px}th{background:var(--b);position:sticky;top:0;z-index:1}
+input,select,textarea{font-size:16px}section{overflow-wrap:anywhere}
 </style></head><body>
 <h2>Библиотека матриц</h2>
 <div id="err" style="color:#d93025;font-weight:bold;margin:6px 0"></div>
@@ -21,7 +22,7 @@ table{min-width:600px;font-size:13px}th{background:var(--b);position:sticky;top:
 Кчз
 Ззк"></textarea><br>З = <select id="mz"><option value="">?</option><option>1</option><option>2</option><option>3</option></select> К = <select id="mk"><option value="">?</option><option>1</option><option>2</option><option>3</option></select> Ч = <select id="mc"><option value="">?</option><option>1</option><option>2</option><option>3</option></select><br><label><input type="checkbox" id="bu" style="width:auto"> читать снизу вверх</label><br><button id="calc">Рассчитать</button><div id="res"></div></section>
 <section><b>Новая матрица</b><br>Р1 <input id="p1" inputmode="numeric" maxlength="3"> Р2 <input id="p2" inputmode="numeric" maxlength="3"> Р3 <input id="p3" inputmode="numeric" maxlength="3">
-<div id="cm"></div>1П <input id="h" inputmode="numeric"> Итог <input id="f" inputmode="numeric"> <select id="oz"><option value="">ОЗ: не знаю</option><option value="1">ОЗ: да</option><option value="0">ОЗ: нет</option></select>
+<div id="cm"></div>1П <input id="h" type="text" autocomplete="off"> Итог <input id="f" type="text" autocomplete="off"> <select id="oz"><option value="">ОЗ: не знаю</option><option value="1">ОЗ: да</option><option value="0">ОЗ: нет</option></select>
 <br><button id="chk">Прогноз</button> <button id="add">Сохранить результат</button> <button id="del">Удалить последнюю добавленную</button><div id="out"></div></section>
 <section><b>Паттерны</b> <select id="tg"></select><div id="info"></div><div class="w"><table id="tb"></table></div></section>
 <section><b>Резервная копия добавленных записей</b><textarea id="bk" rows="3"></textarea><button id="imp">Загрузить из поля</button></section>
@@ -68,7 +69,7 @@ $('chk').onclick=()=>{const m=mat();if(!m){$('out').textContent='Введите 
 const same=all.filter(x=>x.m==m),g=new Map(cur.L.map(r=>[r.k,r]));
 const fc=Object.entries(T).map(([name,y])=>{const{L,p}=mine(all,y),g=new Map(L.map(r=>[r.k,r])),t=feats(m).map(k=>g.get(k)).filter(r=>r&&r.half&&r.pv<.2).sort((a,b)=>a.pv-b.pv)[0],q=t?((t.up?t.q:1-t.q)*t.n+50*p)/(t.n+50):p;return`${name}: <b>${q>.5?'ДА':'НЕТ'}</b>, оценка ${pc(q>.5?q:1-q)} (без матрицы: ${pc(p>.5?p:1-p)} за «${p>.5?'да':'нет'}»)`});
 $('out').innerHTML=`<p><b>Прогноз</b><br>${fc.join('<br>')}<br><small>Оценка ориентировочная: при проверке на новых записях явного преимущества перед частым исходом не было.</small></p><p>Точные совпадения: ${same.length?same.map(x=>x.h+' / '+x.f).join(', ')+' (1П / итог)':'нет'}</p>`+(feats(m).map(k=>g.get(k)).filter(r=>r&&r.pv<.2).map(r=>`${r.k}: ${r.up?'да':'нет'}, ${pc(r.q)} из ${r.n}, ${r.st}`).join('<br>')||'Сильных триггеров нет.')};
-$('add').onclick=()=>{const m=mat(),h=$('h').value.trim(),f=$('f').value.trim();if(!m||!/^\d+$/.test(h)||!/^\d+$/.test(f)||+h>+f){$('out').textContent='Проверьте матрицу и счёт: 1П не может быть больше итога.';return}add.push([m,h,f,...($('oz').value?[$('oz').value]:[])].join(','));$('out').textContent='Сохранено.';['p1','p2','p3','h','f'].forEach(i=>$(i).value='');$('cm').textContent='';save()};
+$('add').onclick=()=>{const sc=v=>{v=v.trim();const a=v.match(/^(\d+)\s*[:\-]\s*(\d+)$/);return a?String(+a[1]+ +a[2]):v};const m=mat(),h=sc($('h').value),f=sc($('f').value);if(!m||!/^\d+$/.test(h)||!/^\d+$/.test(f)||+h>+f){$('out').textContent='Проверьте матрицу и счёт: 1П не может быть больше итога.';return}add.push([m,h,f,...($('oz').value?[$('oz').value]:[])].join(','));$('out').textContent='Сохранено.';['p1','p2','p3','h','f'].forEach(i=>$(i).value='');$('cm').textContent='';save()};
 $('del').onclick=()=>{add.pop();save()};
 $('imp').onclick=()=>{const a=$('bk').value.trim().split(/\s+/).filter(Boolean);if(a.every(s=>/^[123]{9},\d+,\d+(,[01])?$/.test(s))){add=a;save()}else $('out').textContent='Неверный формат копии.'};
 $('tg').onchange=render;render();
